@@ -1,6 +1,6 @@
 ---
 title: "agy 高阶命令实用指南"
-description: "按开工前、开发中、收尾沉淀三个阶段，整理 agy 社区高频且有效的 10 个斜杠命令：用法、社区实践、边界与可折叠底层原理。"
+description: "按开工前、开发中、收尾沉淀三个阶段，整理 agy 社区高频且有效的 10 个斜杠命令：用法、社区实践、边界、底层原理与跨 Harness 对照。"
 publishedAt: 2026-12-01
 category: "方法与工具"
 tags: ["Antigravity", "agy", "AI Agent", "效率工具"]
@@ -207,3 +207,25 @@ flowchart LR
 **计量与观察**：Antigravity 按实际工作量（上下文体积、Rules/MCP 规模、工具循环与并发子代理）计量而非按提问次数计费，指明精确文件路径并结合 `/context`、`/usage` 可减少无效消耗。
 
 **未展开命令**：斜杠菜单中还有 `/teamwork`（面向跨天大改，社区普遍反馈消耗极猛且易在中途耗尽 5 小时配额触发锁定）与 `/schedule`（仅用于会话内定时唤醒，日常定时任务由跨会话的 `/automation` 承担），日常开发极少用到，本文不作展开。
+
+---
+
+## 跨 Harness 命令对照
+
+下面列出这 10 个命令在 Claude Code、Codex CLI 与 Cursor 中的原生命令或等效方案，方便在不同 Harness 间迁移。
+
+| `agy` 命令 | 通用程度 | Claude Code | Codex CLI | Cursor |
+| :--- | :--- | :--- | :--- | :--- |
+| `/plan` | 同名通用 | `/plan` | `/plan` | `/plan`（Plan 模式） |
+| `/compact` | 同名通用 | `/compact`（配 `/rewind`） | `/compact` | `/summarize`（别名 `/compress`） |
+| `/btw` | 同名通用 | `/btw` | `/btw`（或 `/side`） | 无同名内置 |
+| `/fork` | 同名通用 | `/fork` | `/fork`（常配分支/worktree） | `/fork`（或 Duplicate Chat） |
+| `/learn` | 思路通用 | `/memory`（`CLAUDE.md` / `.claude/rules/`） | `AGENTS.md` + Skill 目录 | `.cursor/rules` + Skill 目录 |
+| `/grill-me` | 思路通用 | 社区 Skill（`grill-me`） | 社区 Skill（`grill-me-codex`） | 社区 Skill（`grill-me`） |
+| `/goal` | 思路通用 | `/loop` 或社区 Ralph Loop | 外部循环脚本 / 子代理 | Cloud Agents（云端异步跑完提 PR） |
+| `/browser` | 思路通用 | Playwright / DevTools MCP | Playwright / DevTools MCP | Cloud Agents 内置浏览器 |
+| `/swarm` | 思路通用 | Agent Teams（Teammates + Mailbox） | 主控 + 自定义 TOML Subagents | `.cursor/agents/` 自定义子代理 |
+| `/boost` | `agy` 专属 | 无内置等价，需自配多角色审查流 | 无内置等价，需自配子代理流 | 无内置等价，需自配子代理流 |
+
+- **实现差异**：`/plan` 在 `agy` 中默认绑定宿主层只读拦截与双模型交接；`/browser` 与 `/swarm` 在 `agy` 中开箱做了独立子代理隔离与共享留言板封装，其他工具多需通过 MCP 或自定义代理配置组合实现。
+- **平台专属**：`/boost`（以及未展开的 `/teamwork`）依赖平台闭源后端管线，其他 Harness 没有直接对应的内置命令。
