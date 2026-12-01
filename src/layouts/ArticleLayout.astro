@@ -81,20 +81,48 @@ const {
       securityLevel: 'loose',
     });
 
+    const immediate: HTMLDivElement[] = [];
+    const deferredParents = new Set<HTMLDetailsElement>();
+
     blocks.forEach((pre) => {
       const holder = document.createElement('div');
       holder.className = 'mermaid';
       holder.textContent = pre.textContent ?? '';
+      const closedDetails = pre.closest<HTMLDetailsElement>('details:not([open])');
+      if (closedDetails) {
+        holder.dataset.mermaidDeferred = 'true';
+        deferredParents.add(closedDetails);
+      } else {
+        immediate.push(holder);
+      }
       pre.replaceWith(holder);
     });
 
-    await mermaid.run({ querySelector: '.prose .mermaid' });
+    const renderMermaidNodes = async (nodes: HTMLElement[]) => {
+      if (!nodes.length) return;
+      await mermaid.run({ nodes });
+      nodes.forEach((node) => {
+        const svg = node.querySelector<SVGSVGElement>('svg');
+        if (!svg) return;
+        const { width, height } = svg.viewBox.baseVal;
+        if (height > 0 && width / height >= 2.2) {
+          node.classList.add('mermaid--wide');
+        }
+      });
+    };
 
-    document.querySelectorAll<SVGSVGElement>('.prose .mermaid svg').forEach((svg) => {
-      const { width, height } = svg.viewBox.baseVal;
-      if (height > 0 && width / height >= 2.2) {
-        svg.closest('.mermaid')?.classList.add('mermaid--wide');
-      }
+    await renderMermaidNodes(immediate);
+
+    deferredParents.forEach((details) => {
+      details.addEventListener('toggle', () => {
+        if (!details.open) return;
+        const pending = Array.from(
+          details.querySelectorAll<HTMLElement>('.mermaid[data-mermaid-deferred="true"]'),
+        ).filter((node) => !node.closest('details:not([open])'));
+        if (!pending.length) return;
+        pending.forEach((node) => node.removeAttribute('data-mermaid-deferred'));
+        renderMermaidNodes(pending).catch((error) => console.error('[mermaid]', error));
+      });
     });
   }
 
@@ -678,6 +706,41 @@ const {
 
   .prose .callout p {
     margin: 0 0 12px;
+  }
+
+  .prose details {
+    margin: 14px 0 22px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .prose details[open] {
+    background: rgba(255, 255, 255, 0.035);
+  }
+
+  .prose summary {
+    cursor: pointer;
+    margin-left: 1em;
+    color: var(--ink-dim);
+    font-size: 14px;
+    font-weight: 500;
+    list-style-position: outside;
+    transition: color 160ms ease;
+  }
+
+  .prose summary:hover,
+  .prose details[open] > summary {
+    color: var(--accent);
+  }
+
+  .prose details[open] > summary {
+    margin-bottom: 12px;
+  }
+
+  .prose details > *:last-child {
+    margin-bottom: 0;
   }
 
   .prose hr {
